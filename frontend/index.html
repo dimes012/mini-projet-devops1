@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mini projet DevOps</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 600px; margin: 40px auto; padding: 0 16px; }
+    h1 { color: #c0001a; }
+    input { padding: 8px; width: 65%; }
+    button { padding: 8px 14px; }
+    li { margin: 4px 0; }
+    #hello { font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Mini projet DevOps</h1>
+  <p id="hello">Chargement…</p>
+
+  <h2>Messages (stockés dans MySQL)</h2>
+  <input id="text" placeholder="Ecris un message">
+  <button onclick="addMessage()">Ajouter</button>
+  <ul id="list"></ul>
+
+  <script>
+    // nginx redirige /api vers le conteneur backend (voir nginx.conf)
+    async function load() {
+      try {
+        const h = await fetch('/api/hello').then(r => r.json());
+        document.getElementById('hello').textContent = h.message;
+        const msgs = await fetch('/api/messages').then(r => r.json());
+        document.getElementById('list').innerHTML =
+          msgs.map(m => '<li>' + m.text.replace(/</g, '&lt;') + '</li>').join('');
+      } catch (e) {
+        document.getElementById('hello').textContent = 'Backend injoignable';
+      }
+    }
+    async function addMessage() {
+      const input = document.getElementById('text');
+      if (!input.value.trim()) return;
+      await fetch('/api/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: input.value })
+      });
+      input.value = '';
+      load();
+    }
+    load();
+  </script>
+</body>
+</html>
